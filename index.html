@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Bot (@Infinix65bot) — 3D Music Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #030712; color: #f8fafc; overflow-x: hidden; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+        .glass { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.09); }
+        .glass-strong { background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.14); }
+        #bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+    <canvas id="bg-canvas"></canvas>
+    <header class="sticky top-0 z-40 glass border-b border-white/10">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+            <a href="#" class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-cyan-500 to-purple-600 flex items-center justify-center">
+                    <i data-lucide="moon" class="w-4 h-4 text-white"></i>
+                </div>
+                <span class="font-display font-bold text-base sm:text-lg text-white">Music Bot</span>
+            </a>
+            <a href="https://t.me/Infinix65bot" target="_blank" class="px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-xs sm:text-sm font-semibold">Bot</a>
+        </div>
+    </header>
+    <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-8 sm:py-16 space-y-12">
+        <section class="text-center space-y-5">
+            <h1 class="font-display font-bold text-3xl sm:text-6xl">Find Any Song.<br><span class="bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">Play &amp; Download Instantly.</span></h1>
+            <form id="search-form" class="max-w-2xl mx-auto">
+                <div class="glass-strong p-1.5 rounded-2xl flex items-center gap-2 border border-white/15">
+                    <input id="search-input" type="text" placeholder="Search song or artist..." class="w-full bg-transparent text-white text-sm sm:text-base outline-none py-2.5 px-3" required>
+                    <button id="search-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 text-white text-xs sm:text-sm font-semibold cursor-pointer">Search</button>
+                </div>
+            </form>
+            <div id="status-msg" class="hidden text-sm text-cyan-400 font-medium"></div>
+            <div id="results-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left"></div>
+        </section>
+    </main>
+    <div id="player-bar" class="fixed bottom-3 left-3 right-3 max-w-4xl mx-auto z-50 glass-strong rounded-2xl p-3 border border-cyan-500/30 hidden">
+        <div class="flex items-center gap-3">
+            <img id="player-art" src="https://placehold.co/80x80/0f172a/38bdf8?text=♪" class="w-11 h-11 rounded-xl object-cover">
+            <div class="min-w-0 flex-1">
+                <h4 id="player-title" class="text-xs sm:text-sm font-semibold text-white truncate">Select a song</h4>
+                <p id="player-artist" class="text-[11px] text-slate-400 truncate">Ready</p>
+            </div>
+            <button id="player-toggle" type="button" class="w-10 h-10 rounded-full bg-cyan-600 text-white flex items-center justify-center cursor-pointer"><i data-lucide="play" id="player-icon" class="w-5 h-5"></i></button>
+            <button id="player-close" type="button" class="w-8 h-8 rounded-lg glass text-slate-300 flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <audio id="global-audio" class="hidden"></audio>
+    </div>
+    <script>
+        lucide.createIcons();
+        let scene, camera, renderer, coreSphere, pulseIntensity = 0;
+        function init3D() {
+            try {
+                const canvas = document.getElementById('bg-canvas');
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.z = 12;
+                renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                coreSphere = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 2), new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true, transparent: true, opacity: 0.35 }));
+                scene.add(coreSphere);
+                function anim() { requestAnimationFrame(anim); pulseIntensity = Math.max(0, pulseIntensity - 0.02); coreSphere.rotation.y += 0.005 * (1 + pulseIntensity * 4); renderer.render(scene, camera); }
+                anim();
+            } catch (_) {}
+        }
+        window.addEventListener('load', init3D);
+        const searchForm = document.getElementById('search-form');
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const resultsList = document.getElementById('results-list');
+        const statusMsg = document.getElementById('status-msg');
+        const playerBar = document.getElementById('player-bar');
+        const globalAudio = document.getElementById('global-audio');
+        let currentTracks = [];
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const q = searchInput.value.trim();
+            if (!q) return;
+            pulseIntensity = 1;
+            searchBtn.disabled = true; searchBtn.textContent = 'Searching...';
+            statusMsg.textContent = `Searching for "${q}"...`; statusMsg.classList.remove('hidden');
+            resultsList.innerHTML = '';
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                currentTracks = data.results || [];
+                if (!currentTracks.length) { statusMsg.textContent = 'No songs found.'; return; }
+                statusMsg.textContent = `Found ${currentTracks.length} songs.`;
+                resultsList.innerHTML = currentTracks.map((t, i) => `
+                    <div class="glass rounded-2xl p-3 flex items-center gap-3 border border-white/10">
+                        <img src="${t.artwork || 'https://placehold.co/80x80/0f172a/38bdf8?text=♪'}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-sm font-semibold text-white truncate">${t.title}</h3>
+                            <p class="text-xs text-slate-400 truncate">${t.artist}</p>
+                            <div class="flex gap-2 mt-2">
+                                <button onclick="playTrack(${i})" class="px-3 py-1 rounded-lg bg-purple-600 text-white text-xs font-semibold cursor-pointer">Play</button>
+                                <button onclick="downloadTrack(${i})" class="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold cursor-pointer">Download</button>
+                            </div>
+                        </div>
+                    </div>`).join('');
+            } catch (_) { statusMsg.textContent = 'Search failed.'; }
+            finally { searchBtn.disabled = false; searchBtn.textContent = 'Search'; }
+        });
+        async function playTrack(i) {
+            const t = currentTracks[i]; if (!t) return;
+            playerBar.classList.remove('hidden');
+            document.getElementById('player-art').src = t.artwork || 'https://placehold.co/80x80/0f172a/38bdf8?text=♪';
+            document.getElementById('player-title').textContent = t.title;
+            document.getElementById('player-artist').textContent = t.artist;
+            let src = t.stream_url || '';
+            if (t.source === 'youtube' && t.id) {
+                try { const r = await fetch(`/api/stream?id=${encodeURIComponent(t.id)}`); const d = await r.json(); if (d.stream_url) src = d.stream_url; } catch (_) {}
+            }
+            if (!src) return alert('Stream unavailable');
+            globalAudio.src = src; globalAudio.play().catch(() => {});
+            document.getElementById('player-icon').setAttribute('data-lucide', 'pause'); lucide.createIcons();
+        }
+        function downloadTrack(i) {
+            const t = currentTracks[i]; if (!t) return;
+            if (t.source === 'youtube' && t.id) window.open(`/api/download?id=${encodeURIComponent(t.id)}&title=${encodeURIComponent(t.title)}`, '_blank');
+            else if (t.stream_url) window.open(t.stream_url, '_blank');
+        }
+        document.getElementById('player-toggle').onclick = () => {
+            if (!globalAudio.src) return;
+            if (globalAudio.paused) { globalAudio.play(); document.getElementById('player-icon').setAttribute('data-lucide', 'pause'); }
+            else { globalAudio.pause(); document.getElementById('player-icon').setAttribute('data-lucide', 'play'); }
+            lucide.createIcons();
+        };
+        document.getElementById('player-close').onclick = () => { globalAudio.pause(); playerBar.classList.add('hidden'); };
+    </script>
+</body>
+</html>
